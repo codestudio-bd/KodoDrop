@@ -1,4 +1,4 @@
-name: Build Windows Debug Exe
+name: Build Windows Release Installer
 
 on:
   workflow_dispatch:
@@ -11,13 +11,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Flutter 3.19.6 (Win 7-11 Support)
+      - name: Setup Flutter 3.19.6
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.19.6'
           channel: 'stable'
 
-      - name: Prepare CI Workspace for Flutter 3.19.6 Windows Build
+      - name: Prepare CI Workspace
         shell: pwsh
         run: |
           if (Test-Path pubspec.lock) { Remove-Item pubspec.lock }
@@ -26,16 +26,12 @@ jobs:
           name: kodo_drop
           description: Universal cross-platform offline file sharing application.
           publish_to: 'none'
-
           version: 1.0.0+1
-
           environment:
             sdk: '>=3.3.0 <4.0.0'
-
           dependencies:
             flutter:
               sdk: flutter
-
             cupertino_icons: ^1.0.6
             file_picker: ^8.0.0+1
             qr_flutter: ^4.1.0
@@ -48,16 +44,13 @@ jobs:
             uuid: ^4.3.3
             crypto: ^3.0.3
             file_selector: ^1.0.3
-
           dev_dependencies:
             flutter_test:
               sdk: flutter
             flutter_lints: ^3.0.1
-
           flutter:
             uses-material-design: true
           '@ | Set-Content pubspec.yaml -Encoding UTF8
-
           $ts = Get-Content lib/services/transfer_service.dart -Raw
           $ts = $ts -replace 'FilePicker\.supportsSaveFileFromStream', 'false'
           $ts = $ts -replace '(?s)await\s+FilePicker\.saveFileFromStream\s*\(.*?\)\s*;', 'null;'
@@ -70,11 +63,41 @@ jobs:
       - name: Get Dependencies
         run: flutter pub get
 
-      - name: Build Windows Debug
-        run: flutter build windows --debug
+      - name: Build Windows Release
+        run: flutter build windows --release
 
-      - name: Upload Debug Build
+      - name: Install NSIS
+        run: choco install nsis
+
+      - name: Create Installer Script
+        shell: pwsh
+        run: |
+          $script = @"
+          !include "MUI2.nsh"
+          
+          Name "Kodo Drop"
+          OutFile "kodo_drop_setup.exe"
+          InstallDir "`$PROGRAMFILES\KodoDrop"
+          
+          !insertmacro MUI_PAGE_WELCOME
+          !insertmacro MUI_PAGE_DIRECTORY
+          !insertmacro MUI_PAGE_INSTFILES
+          !insertmacro MUI_PAGE_FINISH
+          
+          Section "Install"
+            SetOutPath "`$INSTDIR"
+            File /r "build\windows\x64\runner\Release\*.*"
+            CreateShortCut "`$DESKTOP\Kodo Drop.lnk" "`$INSTDIR\kodo_drop.exe"
+          SectionEnd
+          "@
+          # Save with proper encoding and line endings for NSIS
+          $script | Out-File -FilePath "installer.nsi" -Encoding ASCII
+          
+      - name: Build Installer
+        run: makensis installer.nsi
+
+      - name: Upload Installer
         uses: actions/upload-artifact@v4
         with:
-          name: windows-debug-build
-          path: build/windows/x64/runner/Debug/
+          name: kodo-drop-setup
+          path: kodo_drop_setup.exe
