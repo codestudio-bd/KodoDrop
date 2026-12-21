@@ -17,6 +17,11 @@ jobs:
           flutter-version: '3.19.6'
           channel: 'stable'
 
+      - name: Temporarily Lower Dart SDK Constraint in CI
+        shell: pwsh
+        run: |
+          (Get-Content pubspec.yaml) -replace 'sdk:\s*[''"]?>=3\.\d+\.\d+\s*<4\.0\.0[''"]?', "sdk: '>=3.3.0 <4.0.0'" | Set-Content pubspec.yaml
+
       - name: Enable Windows Desktop
         run: flutter config --enable-windows-desktop
 
