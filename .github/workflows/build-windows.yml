@@ -17,15 +17,45 @@ jobs:
           flutter-version: '3.19.6'
           channel: 'stable'
 
-      - name: Temporarily Patch pubspec.yaml for Flutter 3.19.6 in CI
+      - name: Write Flutter 3.19.6 Compatible pubspec.yaml in CI
         shell: pwsh
         run: |
           if (Test-Path pubspec.lock) { Remove-Item pubspec.lock }
-          $raw = Get-Content pubspec.yaml -Raw
-          $raw = $raw -replace 'sdk:\s*[''"]?>=3\.\d+\.\d+\s*<4\.0\.0[''"]?', "sdk: '>=3.3.0 <4.0.0'"
-          $raw = $raw -replace '(?m)^[ \t]*icons_launcher:[^\r\n]*\r?\n', ''
-          $raw = $raw -replace '(?m)^[ \t]+platforms:\s*\r?\n(?:^[ \t]{4,}.*\r?\n)*', ''
-          Set-Content pubspec.yaml -Value $raw -NoNewline
+          @'
+          name: kodo_drop
+          description: Universal cross-platform offline file sharing application.
+          publish_to: 'none'
+
+          version: 1.0.0+1
+
+          environment:
+            sdk: '>=3.3.0 <4.0.0'
+
+          dependencies:
+            flutter:
+              sdk: flutter
+
+            cupertino_icons: ^1.0.6
+            file_picker: ^8.0.0+1
+            qr_flutter: ^4.1.0
+            mobile_scanner: ^4.0.1
+            permission_handler: ^11.3.0
+            device_info_plus: ^10.1.0
+            network_info_plus: ^5.0.2
+            shared_preferences: ^2.2.2
+            path_provider: ^2.1.2
+            uuid: ^4.3.3
+            crypto: ^3.0.3
+            file_selector: ^1.0.3
+
+          dev_dependencies:
+            flutter_test:
+              sdk: flutter
+            flutter_lints: ^3.0.1
+
+          flutter:
+            uses-material-design: true
+          '@ | Set-Content pubspec.yaml -Encoding UTF8
 
       - name: Enable Windows Desktop
         run: flutter config --enable-windows-desktop
