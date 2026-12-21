@@ -58,6 +58,13 @@ jobs:
             uses-material-design: true
           '@ | Set-Content pubspec.yaml -Encoding UTF8
 
+          $ts = Get-Content lib/services/transfer_service.dart -Raw
+          $ts = $ts -replace 'FilePicker\.supportsSaveFileFromStream', 'false'
+          $ts = $ts -replace 'FilePicker\.pickFiles\(', 'FilePicker.platform.pickFiles('
+          $ts = $ts -replace 'await\s+FilePicker\.saveFileFromStream\([^\)]*\)', 'null'
+          $ts = $ts -replace 'FilePicker\.saveFileFromStream\([^\)]*\)', 'Future<String?>.value(null)'
+          Set-Content lib/services/transfer_service.dart -Value $ts -Encoding UTF8
+
       - name: Enable Windows Desktop
         run: flutter config --enable-windows-desktop
 
