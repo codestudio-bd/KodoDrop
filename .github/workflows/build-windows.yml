@@ -60,9 +60,8 @@ jobs:
 
           $ts = Get-Content lib/services/transfer_service.dart -Raw
           $ts = $ts -replace 'FilePicker\.supportsSaveFileFromStream', 'false'
-          $ts = $ts -replace 'FilePicker\.pickFiles\(', 'FilePicker.platform.pickFiles('
-          $ts = $ts -replace 'await\s+FilePicker\.saveFileFromStream\([^\)]*\)', 'null'
-          $ts = $ts -replace 'FilePicker\.saveFileFromStream\([^\)]*\)', 'Future<String?>.value(null)'
+          $ts = $ts -replace '(?s)await\s+FilePicker\.saveFileFromStream\s*\(.*?\)\s*;', 'null;'
+          $ts = $ts -replace '(?s)await\s+FilePicker\.pickFiles\s*\((.*?)\)', '((await FilePicker.platform.pickFiles($1))?.files ?? <PlatformFile>[])'
           Set-Content lib/services/transfer_service.dart -Value $ts -Encoding UTF8
 
       - name: Enable Windows Desktop
